@@ -199,14 +199,20 @@ ScoreDisplay:        Loadi 2 ;reset master and subchannels
                      JNeg Win1
                      JZero Win0
                      Loadi 2 ; p2 win - accumulator = 2 
-EndScoreDisp:        Out Hex1 ; display accumulator on hex1
+                     Out Hex1 ; display accumulator on hex1
+                     Loadi &B00000000001
+EndScoreDisp:        Out LEDs
                      Loadi 0
                      Out MasCmd
                      Out SubCmd
                      Jump WaitForRelease
 Win1:               Loadi 1 ; p1 win - accumulator = 1
+                    Out Hex1 ; display accumulator on hex1
+                    Loadi &B00001000000
                     Jump EndScoreDisp
 Win0:               Loadi 0
+                    Out Hex1 ; display accumulator on hex1
+                    Loadi &B00000000000
                     Jump EndScoreDisp ; tie - accumulator = 0
 Wait1:               In Expiry ; wait until subchannel 1 expires
                      And Sub1Done
@@ -335,7 +341,7 @@ IncrementRNG:
 ; Generates random delay
 GenerateRandomDelay: 
                      Load RNG
-                     And &B00011111111 ; keep 8 low bits (value 0-255)
+                     And 255Mask ; keep 8 low bits (value 0-255)
                      Addi 100          ; add 100 -> random time between 1.00s and 3.55s
                      Store DelayTicks
                      Return
@@ -356,6 +362,7 @@ StopSub3Mask: DW &B011 ; SubCmd run bits with Sub3 cleared (pause p2 stopwatch)
                      
 ; RNG value
 RNG: DW 0
+255Mask: DW &B00011111111
 DelayTicks: DW 0
                      
 ;Expiry flags
