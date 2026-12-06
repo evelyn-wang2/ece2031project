@@ -98,7 +98,7 @@ architecture behavior of mainPeripheral is
   signal io_en       : std_logic;
 begin
 
-io_bus: lpm_bustri  -- lpm for i/o databus
+io_bus: lpm_bustri  -- lpm for bidirectional i/o databus
 generic map (
   lpm_width => 16
 )
@@ -193,13 +193,13 @@ begin
 					done3 <= '0';
 					
 					-- reset to stop watch mode
-					sub1_exp <= "0000000000000000";
-					sub2_exp <= "0000000000000000";
-					sub3_exp <= "0000000000000000";
+					-- sub1_exp <= "0000000000000000";
+					-- sub2_exp <= "0000000000000000";
+					-- sub3_exp <= "0000000000000000";
 					
-					mode1 <= '0';
-					mode2 <= '0';
-					mode3 <= '0';
+					-- mode1 <= '0';
+					-- mode2 <= '0';
+					-- mode3 <= '0';
 				end if;
 				-- adjusting tick rate
 				if (io_addr = master_addr and master_run = '0' and run1 = '0' and run2 = '0' and run3 = '0') then
@@ -234,20 +234,14 @@ begin
 					-- reset
 					if (io_data(3) = '1') then
 					sub1_count <= x"0000";
-					sub1_exp <= x"0000";
-					mode1 <= '0';
 					done1 <= '0';
 					end if;
 					if (io_data(4) = '1') then
 					sub2_count <= x"0000";
-					sub2_exp <= x"0000";
-					mode2 <= '0';
 					done2 <= '0';
 					end if;
 					if (io_data(5) = '1') then
 					sub3_count <= x"0000";
-				 	sub3_exp <= x"0000";
-					mode3 <= '0';
 					done3 <= '0';
 					end if;
 				end if;
@@ -255,34 +249,31 @@ begin
   end if;   
 end process;
 
-
--- TODO: data input mechanism for master commands, tick rate
-
 -- data output mechanism
 process(io_addr, io_read)
 begin
 	if (io_read = '1') then
 		case io_addr is
 			when master_addr =>
-				data_internal <= std_logic_vector(master_count);
+				data_internal <= std_logic_vector(master_count); -- return master channel time
 			when sub1_addr =>
-				if (mode1 = '0') then data_internal <= std_logic_vector(sub1_count);	-- output for stopwatch mode
-				else data_internal <= std_logic_vector(sub1_exp - sub1_count);			-- output for timer mode
+				if (mode1 = '0') then data_internal <= std_logic_vector(sub1_count);	-- output for stopwatch mode - subchannel 1
+				else data_internal <= std_logic_vector(sub1_exp - sub1_count);			-- output for timer mode - subchannel 1
 				end if;
 			when sub2_addr =>
-				if (mode2 = '0') then data_internal <= std_logic_vector(sub2_count);
+				if (mode2 = '0') then data_internal <= std_logic_vector(sub2_count);	-- subchannel 2
 				else data_internal <= std_logic_vector(sub2_exp - sub2_count);
 				end if;
 			when sub3_addr =>
-				if (mode3 = '0') then data_internal <= std_logic_vector(sub3_count);
+				if (mode3 = '0') then data_internal <= std_logic_vector(sub3_count);	-- subchannel 3
 				else data_internal <= std_logic_vector(sub3_exp - sub3_count);
 				end if;
 			when master_cmd =>
-				data_internal <= "000000000000000" & master_run;
+				data_internal <= "000000000000000" & master_run;						-- master run-state
 			when sub_cmd =>
-				data_internal <= "0000000000000" & run3 & run2 & run1;
+				data_internal <= "0000000000000" & run3 & run2 & run1;					-- subchannel run-states
 			when timer_flags =>
-				data_internal <= "0000000000000" & done3 & done2 & done1;
+				data_internal <= "0000000000000" & done3 & done2 & done1;				-- subchannel done-flags
 			when others =>
 				data_internal <= x"0000";
 		 end case;
